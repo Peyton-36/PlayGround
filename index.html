@@ -16,27 +16,37 @@
   <main id="game-shell">
     <canvas id="game"></canvas>
     <div class="vignette"></div><div class="grain"></div>
-    <div id="title-screen" class="screen active">
+    <div id="title-screen" class="screen active main-menu">
       <div class="title-top"><span class="eyebrow">FIRST-PERSON PSYCHOLOGICAL HORROR</span><span class="top-mark">LOCKED IN&nbsp; / &nbsp;01:17 AM</span></div>
-      <div class="title-content">
+      <div class="restaurant-preview"><div class="preview-shade"></div><div class="preview-caption"><span>CAM 01</span><b>HOLLOW STREET DINER</b></div></div>
+      <div class="main-menu-content">
         <div class="title-kicker"><i></i> THE DOORS ARE LOCKED</div>
         <h1>THE PERFECT<br><em>DATE</em></h1>
-        <p class="subtitle">She locked you inside the Hollow Street Diner.<br>Solve three puzzles, find five scattered tools, and break five locks before she finds you.</p>
-        <div class="difficulty-wrap">
-          <div class="section-label">CHOOSE YOUR CHALLENGE <span>01 — 05</span></div>
-          <div class="difficulty-list" role="group" aria-label="Choose difficulty">
-            <button class="difficulty selected" data-difficulty="practice"><span class="diff-index">01</span><span class="diff-info"><b>PRACTICE</b><small>No pursuer. Unlimited lives. Learn the puzzles.</small></span><span class="diff-meta">SAFE</span></button>
-            <button class="difficulty" data-difficulty="easy"><span class="diff-index">02</span><span class="diff-info"><b>EASY</b><small>Slow feet. Dull eyes. 10 lives.</small></span><span class="diff-meta">10 ♥</span></button>
-            <button class="difficulty" data-difficulty="normal"><span class="diff-index">03</span><span class="diff-info"><b>NORMAL</b><small>She hears you. She sees you. 7 lives.</small></span><span class="diff-meta">7 ♥</span></button>
-            <button class="difficulty" data-difficulty="hard"><span class="diff-index">04</span><span class="diff-info"><b>HARD</b><small>Fast, watchful, relentless. 5 lives.</small></span><span class="diff-meta">5 ♥</span></button>
-            <button class="difficulty" data-difficulty="extreme"><span class="diff-index">05</span><span class="diff-info"><b>EXTREME</b><small>Perfect senses. No lights. 1 life.</small></span><span class="diff-meta">1 ♥</span></button>
-          </div>
+        <p class="subtitle">She locked you inside the Hollow Street Diner.</p>
+        <div class="main-actions">
+          <button id="play-button" class="primary-button"><span>PLAY</span><b>↗</b></button>
+          <button id="options-button" class="menu-button"><span>OPTIONS</span><b>⚙</b></button>
         </div>
-        <button id="start-button" class="primary-button"><span>BREAK OUT</span><b>↗</b></button>
-        <div class="controls-hint"><span>W A S D</span> MOVE <span>↗</span> LOOK <span>SHIFT</span> SPRINT <span>E</span> INTERACT <span>CTRL</span> CROUCH</div>
       </div>
       <div class="title-footer"><span>HOLLOW STREET DINER</span><span>NO ONE GETS OUT CLEAN</span></div>
     </div>
+    <div id="difficulty-screen" class="screen menu-screen">
+      <div class="title-top"><span class="eyebrow">SELECT CHALLENGE</span><button id="difficulty-back" class="text-button menu-back">← MAIN MENU</button></div>
+      <div class="difficulty-layout">
+        <div class="difficulty-wrap">
+          <div class="section-label">YOUR GIRLFRIEND <span>01 — 05</span></div>
+          <div class="difficulty-list" role="group" aria-label="Choose difficulty">
+            <button class="difficulty selected" data-difficulty="practice"><span class="diff-index">01</span><span class="diff-info"><b>PRACTICE</b><small>No pursuer · unlimited lives</small></span><span class="diff-meta">SAFE</span></button>
+            <button class="difficulty" data-difficulty="easy"><span class="diff-index">02</span><span class="diff-info"><b>EASY</b><small>Slow · limited hearing</small></span><span class="diff-meta">10 ♥</span></button>
+            <button class="difficulty" data-difficulty="normal"><span class="diff-index">03</span><span class="diff-info"><b>NORMAL</b><small>Balanced · alert and watchful</small></span><span class="diff-meta">7 ♥</span></button>
+            <button class="difficulty" data-difficulty="hard"><span class="diff-index">04</span><span class="diff-info"><b>HARD</b><small>Fast · sharp senses</small></span><span class="diff-meta">5 ♥</span></button>
+            <button class="difficulty" data-difficulty="extreme"><span class="diff-index">05</span><span class="diff-info"><b>EXTREME</b><small>Relentless · almost no light</small></span><span class="diff-meta">1 ♥</span></button>
+          </div>
+        </div>
+        <aside class="difficulty-info"><span class="eyebrow">THREAT PROFILE</span><h2 id="threat-name">PRACTICE</h2><div class="meter-row"><span>SPEED</span><div class="meter"><i id="speed-meter"></i></div><b id="speed-label">NONE</b></div><div class="meter-row"><span>HEARING</span><div class="meter"><i id="hearing-meter"></i></div><b id="hearing-label">NONE</b></div><div class="meter-row"><span>VISION</span><div class="meter"><i id="vision-meter"></i></div><b id="vision-label">NONE</b></div><p id="difficulty-copy">A quiet route for learning every room. She cannot hunt you in Practice mode.</p><button id="start-button" class="primary-button"><span>BREAK OUT</span><b>↗</b></button></aside>
+      </div>
+    </div>
+    <div id="options-screen" class="screen menu-screen"><div class="title-top"><span class="eyebrow">OPTIONS</span><button id="options-back" class="text-button menu-back">← BACK</button></div><div class="options-layout"><div><span class="eyebrow">CAMERA</span><h2>SENSITIVITY</h2><label class="range-label"><span>LOOK</span><output id="sensitivity-output">100%</output></label><input id="sensitivity" type="range" min="30" max="180" value="100"><span class="eyebrow quality-label">QUALITY</span><div class="quality-list" role="group"><button class="quality" data-quality="low">LOW</button><button class="quality selected" data-quality="medium">MEDIUM</button><button class="quality" data-quality="high">HIGH</button></div></div><aside><span class="eyebrow">AUDIO</span><h2>AMBIENCE</h2><label class="range-label"><span>MASTER VOLUME</span><output id="volume-output">18%</output></label><input id="master-volume" type="range" min="0" max="100" value="18"><p>Low machinery hum, distant pipes, and floor creaks activate inside the diner.</p></aside></div></div>
     <div id="hud" class="hud hidden">
       <div class="hud-top"><div class="brand"><span class="brand-icon">✳</span><div>HOLLOW STREET<small>DINER · LOCKED INSIDE</small></div></div><div class="objective-pill"><span class="pulse-dot"></span><span id="objective-text">SOLVE THE PUZZLES</span></div><button id="pause-button" class="icon-button" aria-label="Pause">Ⅱ</button></div>
       <div class="hud-bottom"><div class="status-card"><span class="label">LIVES</span><div id="lives" class="hearts"></div></div><div class="status-card keys-card"><span class="label">PUZZLE KEYS</span><div class="key-progress"><span id="key-count">0</span><span class="key-slash">/</span>3 <div class="key-pips"><i></i><i></i><i></i></div></div><small class="lock-progress">DOOR LOCKS <b id="lock-count">0</b>/5</small></div><div class="status-card threat-card"><span class="label">THREAT</span><div id="threat-state"><i></i><span>QUIET</span></div></div></div>
