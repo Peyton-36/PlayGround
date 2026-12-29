@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let cameraSensitivity=1, selectedQuality='medium';
 const canvas=$('#game'), renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.65)); renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
@@ -112,8 +113,31 @@ function isMobile(){return matchMedia('(pointer: coarse)').matches||innerWidth<7
 function setupAudio(){try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();if(!masterGain){masterGain=audioCtx.createGain();masterGain.gain.value=.18;masterGain.connect(audioCtx.destination);const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sine';osc.frequency.value=48;gain.gain.value=.055;osc.connect(gain).connect(masterGain);osc.start();heartbeatOsc={gain};}}catch(e){}}
 function sound(freq=240,duration=.12,type='sine',volume=.2){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*.55),audioCtx.currentTime+duration);g.gain.setValueAtTime(volume,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g).connect(masterGain);o.start();o.stop(audioCtx.currentTime+duration)}
 function showToast(text,seconds=2.1){const el=$('#toast');el.textContent=text;el.classList.add('show');toastTimer=seconds}
-function setDifficulty(name){difficulty=name;$$('.difficulty').forEach(b=>b.classList.toggle('selected',b.dataset.difficulty===name))}
+function setDifficulty(name){
+  difficulty=name;
+  $$('.difficulty').forEach(b=>b.classList.toggle('selected',b.dataset.difficulty===name));
+  const cfg=settings[name], labels={0:'NONE',1:'LOW',2:'MODERATE',3:'HIGH',4:'EXTREME'};
+  const names={practice:'PRACTICE',easy:'EASY',normal:'NORMAL',hard:'HARD',extreme:'EXTREME'};
+  const copy={practice:'A quiet route for learning every room. She cannot hunt you in Practice mode.',easy:'She moves slowly and has limited hearing. Take your time, but stay alert.',normal:'She searches the building when she hears you and pursues with balanced speed.',hard:'Fast movement and sharp senses make every noise dangerous.',extreme:'She has nearly perfect hearing and vision, and the lights continue to fail.'};
+  const pct=v=>Math.max(0,Math.min(100,v/30*100));
+  $('#threat-name').textContent=names[name];
+  $('#speed-label').textContent=cfg.speed===0?'NONE':cfg.speed<1.8?'LOW':cfg.speed<2.8?'FAST':'EXTREME';
+  $('#hearing-label').textContent=cfg.hearing===0?'NONE':cfg.hearing<8?'LOW':cfg.hearing<18?'SHARP':'EXTREME';
+  $('#vision-label').textContent=cfg.vision===0?'NONE':cfg.vision<10?'LIMITED':cfg.vision<20?'GOOD':'PERFECT';
+  $('#speed-meter').style.width=`${pct(cfg.speed*8)}%`;$('#hearing-meter').style.width=`${pct(cfg.hearing)}%`;$('#vision-meter').style.width=`${pct(cfg.vision)}%`;$('#difficulty-copy').textContent=copy[name];
+}
 $$('.difficulty').forEach(b=>b.addEventListener('click',()=>setDifficulty(b.dataset.difficulty)));
+setDifficulty(difficulty);
+
+function showScreen(id){$$('.screen').forEach(el=>el.classList.remove('active'));$(id)?.classList.add('active')}
+$('#play-button')?.addEventListener('click',()=>showScreen('#difficulty-screen'));
+$('#options-button')?.addEventListener('click',()=>showScreen('#options-screen'));
+$('#difficulty-back')?.addEventListener('click',()=>showScreen('#title-screen'));
+$('#options-back')?.addEventListener('click',()=>showScreen('#title-screen'));
+
+$('#sensitivity')?.addEventListener('input',e=>{cameraSensitivity=Number(e.target.value)/100;$('#sensitivity-output').textContent=`${e.target.value}%`});
+$('#master-volume')?.addEventListener('input',e=>{const volume=Number(e.target.value)/100;$('#volume-output').textContent=`${e.target.value}%`;if(masterGain)masterGain.gain.setTargetAtTime(volume,audioCtx?.currentTime||0,.04)});
+$$('.quality').forEach(button=>button.addEventListener('click',()=>{selectedQuality=button.dataset.quality;$$('.quality').forEach(b=>b.classList.toggle('selected',b===button));const pixelRatio={low:.75,medium:1.65,high:2}[selectedQuality];renderer.setPixelRatio(Math.min(devicePixelRatio,pixelRatio));renderer.shadowMap.enabled=selectedQuality!=='low';renderer.toneMappingExposure={low:.92,medium:1.05,high:1.12}[selectedQuality]}));
 function begin(){difficulty=$('.difficulty.selected')?.dataset.difficulty||difficulty;const cfg=settings[difficulty];mode='playing';lives=cfg.lives;keysFound=0;locksOpened=0;elapsed=0;caughtCount=0;enemyAlert=0;lastSeen=null;enemyPath=[];promptTarget=null;lastNoise=0;lastCatch=-99;stamina=100;player.x=0;player.z=8.8;player.crouch=false;player.sprint=false;stamina=100;yaw=0;pitch=0;camera.rotation.set(0,0,0);camera.position.set(0,1.65,8.8);keys.forEach(k=>{k.found=false;k.group.visible=false;k.puzzle.progress=0;k.puzzle.solved=false});inventory.clear();randomizeToolSpawns();exitLocks.forEach(lock=>{lock.opened=false;lock.group.visible=true;lock.group.position.set(-1.04+lock.index*.52,1.42,15.28);lock.group.scale.set(1,1,1);lock.group.rotation.set(0,0,0)});$('#key-count').textContent='0';$('#lock-count').textContent='0';$$('.key-pips i').forEach(el=>el.classList.remove('on'));$('#objective-text').textContent='SOLVE THE PUZZLES';$('#prompt').classList.add('hidden');$('#toast').classList.remove('show');$('#puzzle-screen').classList.remove('active');enemy.x=-10;enemy.z=-8;enemy.group.position.set(enemy.x,0,enemy.z);enemy.group.visible=cfg.speed>0;enemy.active=cfg.speed>0;$('#title-screen').classList.remove('active');$('#pause-screen').classList.remove('active');$('#end-screen').classList.remove('active');$('#hud').classList.remove('hidden');$('#start-overlay').classList.add('hidden');$('#audio-hint').classList.remove('hidden');
   // Extreme means the restaurant's practicals have failed; only your narrow beam remains.
   scene.fog.density=difficulty==='extreme'?.047:.025;scene.fog.color.set(difficulty==='extreme'?0x030506:0x111515);scene.background.set(difficulty==='extreme'?0x030506:0x111515);
@@ -130,7 +154,7 @@ $('#pause-button').addEventListener('click',pause);$('#resume-button').addEventL
 $('#restart-button').addEventListener('click',()=>{mode='menu';$('#pause-screen').classList.remove('active');$('#hud').classList.add('hidden');$('#title-screen').classList.add('active');if(document.pointerLockElement)document.exitPointerLock()});
 $('#again-button').addEventListener('click',()=>{mode='menu';$('#end-screen').classList.remove('active');$('#hud').classList.add('hidden');$('#title-screen').classList.add('active')});
 document.addEventListener('pointerlockchange',()=>{if(mode==='playing'&&!document.pointerLockElement&&!isMobile()){pause()}});
-document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&mode==='playing'){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=THREE.MathUtils.clamp(pitch,-1.18,1.18)}});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===canvas&&mode==='playing'){yaw-=e.movementX*.0022*cameraSensitivity;pitch-=e.movementY*.0022*cameraSensitivity;pitch=THREE.MathUtils.clamp(pitch,-1.18,1.18)}});
 document.addEventListener('keydown',e=>{keysDown.add(e.code);if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&mode==='playing')pause();if(e.code==='KeyE'&&mode==='playing')interact()});
 document.addEventListener('keyup',e=>keysDown.delete(e.code));
 canvas.addEventListener('click',()=>{if(mode==='playing'&&!isMobile()&&!document.pointerLockElement)canvas.requestPointerLock()});
@@ -154,7 +178,14 @@ function interact(){if(mode!=='playing')return;if(promptTarget?.type==='station'
 function finish(won){if(mode!=='playing')return;mode='ended';finalTime=elapsed;if(document.pointerLockElement)document.exitPointerLock();$('#start-overlay').classList.add('hidden');$('#end-screen').classList.add('active');$('#end-eyebrow').textContent=won?'YOU GOT OUT':'YOU WERE CAUGHT';$('#end-title').innerHTML=won?'YOU<br><em>MADE IT.</em>':'SHE<br><em>FOUND YOU.</em>';$('#end-copy').textContent=won?'You found the keys and made it out.':'No more lives. The diner keeps what it catches.';$('#end-stats').innerHTML=`<div>KEYS<br><span>${keysFound} / 3</span></div><div>TIME<br><span>${formatTime(elapsed)}</span></div><div>CAUGHT<br><span>${caughtCount}</span></div>`;if(won)sound(500,.7,'sine',.22);else sound(70,.9,'sawtooth',.3)}
 function formatTime(t){const m=Math.floor(t/60),s=Math.floor(t%60);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
 let lastCatch=-99;
-function caught(){if(elapsed-lastCatch<2.4)return;lastCatch=elapsed;caughtCount++;sound(95,.42,'sawtooth',.35);if(lives!==Infinity)lives--;updateHud();if(lives===0){finish(false);return}showToast(lives===Infinity?'SHE GOT YOU — GET BACK OUT THERE':`CAUGHT — ${lives} LIFE${lives===1?'':'S'} LEFT`,2.5);player.x=0;player.z=8.8;camera.position.set(0,1.65,player.z);enemy.x=-10;enemy.z=-8;enemy.group.position.set(enemy.x,0,enemy.z);enemyAlert=0;lastSeen=null;enemy.search=0;enemyPath=[];emitNoise(0)}
+function jumpscare(){
+  let el=$('#jumpscare');
+  if(!el){el=document.createElement('div');el.id='jumpscare';el.innerHTML='<div class="scare-face"><i></i><i></i><b></b></div><strong>FOUND YOU</strong>';document.body.append(el)}
+  el.classList.remove('active');void el.offsetWidth;el.classList.add('active');
+  sound(38,.72,'square',.5);sound(920,.18,'square',.28);setTimeout(()=>sound(760,.12,'sawtooth',.22),55);
+  setTimeout(()=>el.classList.remove('active'),620);
+}
+function caught(){if(elapsed-lastCatch<2.4)return;lastCatch=elapsed;caughtCount++;jumpscare();sound(95,.42,'sawtooth',.35);if(lives!==Infinity)lives--;updateHud();if(lives===0){setTimeout(()=>finish(false),520);return}showToast(lives===Infinity?'SHE GOT YOU — GET BACK OUT THERE':`CAUGHT — ${lives} LIFE${lives===1?'':'S'} LEFT`,2.5);player.x=0;player.z=8.8;camera.position.set(0,1.65,player.z);enemy.x=-10;enemy.z=-8;enemy.group.position.set(enemy.x,0,enemy.z);enemyAlert=0;lastSeen=null;enemy.search=0;enemyPath=[];emitNoise(0)}
 function senseEnemy(dt){if(!enemy.active)return;const cfg=settings[difficulty],dx=player.x-enemy.x,dz=player.z-enemy.z,dist=Math.hypot(dx,dz);let spotted=false;
   if(dist<cfg.vision&&hasLineOfSight(enemy.x,enemy.z,player.x,player.z)){const facing=enemy.group.rotation.y,angle=Math.atan2(-dx,-dz),delta=Math.atan2(Math.sin(angle-facing),Math.cos(angle-facing));spotted=difficulty==='extreme'||Math.abs(delta)<(difficulty==='easy'?0.52:difficulty==='normal'?0.92:1.25)}
   if(spotted){lastSeen={x:player.x,z:player.z};enemy.search=4.2;enemyAlert=Math.min(1,enemyAlert+dt*2.2)}else{enemyAlert=Math.max(0,enemyAlert-dt*.2);if(lastNoise>0&&dist<cfg.hearing){lastSeen={x:player.x,z:player.z};enemy.search=Math.max(enemy.search,2.4)}}
