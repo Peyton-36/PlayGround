@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let cameraSensitivity=1, selectedQuality='medium';
@@ -76,17 +77,40 @@ function makeWorld(){addFloorTexture();
   // Exit glows through the gloom.
   const exitLamp=new THREE.PointLight(0xd6503e,.8,5);exitLamp.position.set(0,2.5,10.6);scene.add(exitLamp);
 }
-function makeEnemy(){const g=new THREE.Group();enemy.group=g;scene.add(g);g.position.set(enemy.x,0,enemy.z);
-  const torso=new THREE.Group();torso.position.y=1;g.add(torso);mesh(boxGeo,M.dress,0,.08,0,.58,.88,.34,torso);mesh(boxGeo,M.dress,0,-.48,0,.64,.42,.39,torso);
-  const neck=mesh(cylGeo,M.skin,0,.61,-.015,.12,.19,.12,torso);neck.rotation.x=.1;
-  const head=new THREE.Group();head.position.set(0,.8,-.035);torso.add(head);mesh(sphereGeo,M.skin,0,0,-.015,.265,.32,.25,head);
-  // Her pale human face is framed by long hair; the red glint sits inside each eye.
-  mesh(sphereGeo,M.hair,0,.13,.015,.285,.265,.265,head);mesh(boxGeo,M.hair,0,-.13,.19,.43,.42,.16,head);
+function makeEnemy(){
+  const g=new THREE.Group(); enemy.group=g; scene.add(g);
+  g.position.set(enemy.x,0,enemy.z);
+  const torso=new THREE.Group(); torso.position.y=1; g.add(torso);
+  const head=new THREE.Group(); head.position.set(0,.8,-.035); torso.add(head);
   const arms=[],legs=[];
-  for(const s of [-1,1]){mesh(boxGeo,M.hair,s*.235,-.08,.015,.11,.53,.16,head).rotation.z=-s*.12;mesh(sphereGeo,M.cream,s*.098,.015,-.242,.052,.035,.016,head);mesh(sphereGeo,M.eye,s*.098,.015,-.258,.023,.026,.012,head);mesh(sphereGeo,M.black,s*.098,.015,-.27,.009,.017,.008,head)}
-  mesh(sphereGeo,M.skin,0,-.055,-.263,.025,.047,.024,head);mesh(boxGeo,M.hair,0,-.15,-.247,.085,.012,.018,head);
-  for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.34,.39,0);torso.add(arm);mesh(boxGeo,M.dress,0,-.28,0,.16,.57,.19,arm);mesh(sphereGeo,M.skin,0,-.59,-.015,.09,.11,.09,arm);arms.push(arm);const leg=new THREE.Group();leg.position.set(s*.16,-.63,0);g.add(leg);mesh(boxGeo,M.black,0,-.27,0,.2,.57,.22,leg);mesh(boxGeo,M.black,0,-.58,-.07,.22,.13,.35,leg);legs.push(leg)}
-  const glow=new THREE.PointLight(0xff211b,.16,1.5);glow.position.set(0,1.82,-.34);g.add(glow);g.userData={baseY:0,torso,head,arms,legs};g.visible=false;
+  const glow=new THREE.PointLight(0xff211b,.16,1.5);glow.position.set(0,1.82,-.34);g.add(glow);
+  g.userData={baseY:0,torso,head,arms,legs,model:null};g.visible=false;
+
+  new GLTFLoader().load('./assets/horror_girl_character.glb', gltf=>{
+    const model=gltf.scene;
+    model.traverse(object=>{
+      if(object.isMesh){object.castShadow=true;object.receiveShadow=true}
+    });
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
+    const center=bounds.getCenter(new THREE.Vector3());
+    const targetHeight=1.9;
+    const scale=size.y>0?targetHeight/size.y:1;
+    model.scale.setScalar(scale);
+    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+    torso.add(model);
+    g.userData.model=model;
+  },undefined,()=>{
+    // Keep gameplay playable if the external GLB cannot be fetched.
+    mesh(boxGeo,M.dress,0,.08,0,.58,.88,.34,torso);
+    mesh(boxGeo,M.dress,0,-.48,0,.64,.42,.39,torso);
+    for(const s of [-1,1]){
+      const arm=new THREE.Group();arm.position.set(s*.34,.39,0);torso.add(arm);
+      mesh(boxGeo,M.dress,0,-.28,0,.16,.57,.19,arm);arms.push(arm);
+      const leg=new THREE.Group();leg.position.set(s*.16,-.63,0);g.add(leg);
+      mesh(boxGeo,M.black,0,-.27,0,.2,.57,.22,leg);mesh(boxGeo,M.black,0,-.58,-.07,.22,.13,.35,leg);legs.push(leg);
+    }
+  });
 }
 const puzzleData=[
   {title:'THE BREAKER',eyebrow:'KITCHEN · POWER PANEL',clue:'A grease-stained service note reads: RED → BLUE → YELLOW. Reset the switches in that order.',labels:['RED','BLUE','YELLOW'],sequence:[0,1,2]},
