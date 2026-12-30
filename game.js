@@ -49,11 +49,28 @@ function makeWorld(){addFloorTexture();
   block(0,2.86,15.42,2.8,.18,.22,M.trim,false);block(0,2.48,15.18,.85,.28,.06,M.red,false);
   const ex=mesh(boxGeo,new THREE.MeshBasicMaterial({color:0xff5e42}),0,2.49,15.135,.68,.12,.02);ex.userData.exitSign=true;
   buildExitLocks();
-  // Dining tables, booths, chairs and small tabletop details.
-  const addTable=(x,z)=>{block(x,.78,z,1.8,.13,1.15,M.wood,true);block(x,.68,z,1.93,.08,1.27,M.woodLight,false);for(const dx of [-.72,.72])for(const dz of [-.4,.4])block(x+dx,.36,z+dz,.11,.65,.11,M.metal,false);
-    block(x,.88,z-.1,.42,.035,.3,M.cream,false);mesh(cylGeo,M.black,x+.47,.91,z,.08,.05,.08);};
+  // Imported bloodied dining tables plus matching-material round variants.
+  const tablePlacements=[[-9,1,false],[-5,1,true],[5,1,true],[9,1,false],[-9,-2,true],[9,-2,true],[-8,5,false],[8,5,false]];
+  tablePlacements.forEach(([x,z])=>solids.add(`${Math.round(x)},${Math.round(z)}`));
+  const addTableFallback=(x,z)=>{block(x,.78,z,1.8,.13,1.15,M.wood,true);block(x,.68,z,1.93,.08,1.27,M.woodLight,false);for(const dx of [-.72,.72])for(const dz of [-.4,.4])block(x+dx,.36,z+dz,.11,.65,.11,M.metal,false);block(x,.88,z-.1,.42,.035,.3,M.cream,false);mesh(cylGeo,M.black,x+.47,.91,z,.08,.05,.08)};
+  new GLTFLoader().load('./assets/bloody_restaurant_table.glb',gltf=>{
+    const source=gltf.scene, sourceMaterials={};
+    source.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.name==='tabletop')sourceMaterials.wood=o.material;else if(o.name==='front_apron')sourceMaterials.apron=o.material;else if(o.name.startsWith('table_leg_'))sourceMaterials.metal=o.material;else if(o.name.startsWith('blood_stain_'))sourceMaterials.blood=o.material}});
+    tablePlacements.forEach(([x,z,round])=>{
+      const holder=new THREE.Group();
+      if(!round){holder.add(source.clone(true))}
+      else{
+        const tablePart=(geometry,material,px,py,pz)=>{const part=new THREE.Mesh(geometry,material);part.position.set(px,py,pz);part.rotation.x=Math.PI/2;part.castShadow=true;part.receiveShadow=true;holder.add(part);return part};
+        tablePart(new THREE.CylinderGeometry(.87,.87,.2,40),sourceMaterials.apron,0,0,.84);
+        tablePart(new THREE.CylinderGeometry(1.02,1.02,.16,48),sourceMaterials.wood,0,0,1.05);
+        tablePart(new THREE.CylinderGeometry(.5,.5,.12,32),sourceMaterials.metal,0,0,.11);
+        tablePart(new THREE.CylinderGeometry(.13,.13,.72,20),sourceMaterials.metal,0,0,.47);
+        for(const [sx,sy,r] of [[-.35,.15,.19],[.32,-.22,.13]]){const stain=new THREE.Mesh(new THREE.CircleGeometry(r,20),sourceMaterials.blood);stain.position.set(sx,sy,1.132);stain.castShadow=true;holder.add(stain)}
+      }
+      const oriented=new THREE.Group();oriented.add(holder);oriented.rotation.x=-Math.PI/2;oriented.scale.setScalar(.72);oriented.position.set(x,-.036,z);scene.add(oriented);
+    });
+  },undefined,error=>{console.warn('Could not load bloody restaurant table model; using built-in tables.',error);tablePlacements.forEach(([x,z])=>addTableFallback(x,z))});
   const addBooth=(x,z,flip=1)=>{block(x,.55,z+flip*.73,2.3,1.1,.32,M.booth,true);block(x,.45,z+flip*1.27,2.3,.9,.34,M.booth,true);block(x,.94,z+flip*.94,1.95,.07,.22,M.red,false)};
-  [[-9,1],[-5,1],[5,1],[9,1],[-9,-2],[9,-2],[-8,5],[8,5]].forEach(([x,z])=>addTable(x,z));
   addBooth(-9,-5,-1);addBooth(9,-5,-1);addBooth(-9,8,1);addBooth(9,8,1);
   // New side bays make the diner wider, with extra booths and prep alcoves.
   addBooth(-15,-8,-1);addBooth(15,-8,-1);addBooth(-15,1,-1);addBooth(15,1,-1);addBooth(-15,10,1);addBooth(15,10,1);
